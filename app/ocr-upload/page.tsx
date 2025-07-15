@@ -1,16 +1,45 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 
 export default function OCRUploadPage() {
   const [file, setFile] = useState<File | null>(null);
   const [text, setText] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [dragActive, setDragActive] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFile(e.target.files?.[0] || null);
     setText("");
     setError("");
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+      setFile(e.dataTransfer.files[0]);
+      setText("");
+      setError("");
+    }
+  };
+
+  const handleDragOver = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(true);
+  };
+
+  const handleDragLeave = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setDragActive(false);
+  };
+
+  const handleClick = () => {
+    inputRef.current?.click();
   };
 
   const handleUpload = async () => {
@@ -44,7 +73,29 @@ export default function OCRUploadPage() {
   return (
     <div className="ocr-container">
       <h1>Image OCR Upload</h1>
-      <input type="file" accept="image/*" onChange={handleFileChange} />
+      <div
+        className={`drop-area${dragActive ? " drag-active" : ""}`}
+        onClick={handleClick}
+        onDragOver={handleDragOver}
+        onDragLeave={handleDragLeave}
+        onDrop={handleDrop}
+        tabIndex={0}
+        role="button"
+        aria-label="Upload image by drag and drop or click"
+      >
+        <input
+          type="file"
+          accept="image/*"
+          onChange={handleFileChange}
+          ref={inputRef}
+          style={{ display: "none" }}
+        />
+        {file ? (
+          <span>Selected: {file.name}</span>
+        ) : (
+          <span>Drag & drop an image here, or click to select</span>
+        )}
+      </div>
       <button onClick={handleUpload} disabled={loading}>
         {loading ? "Processing..." : "Extract Text"}
       </button>
@@ -66,8 +117,23 @@ export default function OCRUploadPage() {
           box-shadow: 0 2px 8px rgba(0,0,0,0.04);
           text-align: center;
         }
-        input[type='file'] {
+        .drop-area {
+          border: 2px dashed #0070f3;
+          border-radius: 8px;
+          padding: 32px 16px;
           margin: 16px 0;
+          background: #f0f8ff;
+          color: #0070f3;
+          cursor: pointer;
+          transition: background 0.2s, border-color 0.2s;
+          outline: none;
+        }
+        .drop-area.drag-active {
+          background: #e6f7ff;
+          border-color: #005bb5;
+        }
+        .drop-area:focus {
+          border-color: #005bb5;
         }
         button {
           padding: 8px 20px;
